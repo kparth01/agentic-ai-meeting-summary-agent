@@ -6,13 +6,26 @@
 
 ## Quick Start
 
+### Local
 1. Navigate to Project root folder.
-2. Open "cmd" / "terminal"
-3. Create virtual enviornment: `python -m venv venv`
-4. Activate virtual enviornment: `venv\Scripts\activate`
-5. Install dependencies: `pip install -r requirements.txt`
-6. Setup enviornment variables: `cp .env.example .env`
-7. Run program: `python main.py`
+2. Create virtual environment: `python -m venv venv`
+3. Activate virtual environment: `venv\Scripts\activate` (Windows) or `source venv/bin/activate` (macOS/Linux)
+4. Install dependencies: `pip install -r requirements.txt`
+5. Setup environment variables: `cp .env.example .env` and set `OPENAI_API_KEY`
+6. Start the web app: `cd apps && uvicorn api:app --reload`
+7. Open http://localhost:8000, paste a transcript on the left, click **Summarize**.
+
+CLI mode is still available: `cd apps && python main.py`
+
+### Docker
+```bash
+docker build -t meeting-summary-agent .
+docker run --rm -p 8000:8000 --env-file .env meeting-summary-agent
+```
+
+### API
+`POST /api/summarize` with `{"transcript": "...", "request": "Summarize the meeting"}` returns `{"text": "...", "data": {...}}`.
+`GET /health` returns `{"status": "ok"}`.
 
 ## Features
 
@@ -27,22 +40,19 @@
 ```text
 agentic-ai-meeting-summary-agent/
 ├── .env.example
+├── Dockerfile
 ├── README.md
-├── agents/
-│   ├── action_agent.py
-│   ├── sentiment_agent.py
-│   └── summary_agent.py
-├── llm/
-│   └── llm_call.py
-├── supervisor/
-│   ├── aggregator.py
-│   ├── orchestrator.py
-│   └── state.py
-├── formatter.py
-├── graph.py
-├── main.py
 ├── requirements.txt
-└── transcript.txt
+└── apps/
+    ├── api.py              # FastAPI app (UI + /api/summarize)
+    ├── static/index.html   # Transcript → summary web UI
+    ├── agents/
+    ├── llm/llm_call.py     # OpenAI wrapper (default model: gpt-5-mini)
+    ├── supervisor/
+    ├── formatter.py
+    ├── graph.py
+    ├── main.py             # CLI entry point
+    └── transcript.txt
 ```
 
 - **`agents/`** – task agents: `summary_agent.py` (summarization), `action_agent.py` (action items), `sentiment_agent.py` (sentiment analysis).
@@ -52,7 +62,8 @@ agentic-ai-meeting-summary-agent/
 - **`supervisor/state.py`** – shared LangGraph state definition.
 - **`graph.py`** – wires the orchestrator, agents, and aggregator into a LangGraph workflow.
 - **`formatter.py`** – formats the final response for console output.
-- **`main.py`** – entry point; loads the transcript and runs the graph.
+- **`main.py`** – CLI entry point; loads the transcript and runs the graph.
+- **`apps/api.py`** – FastAPI server exposing the web UI and `/api/summarize`.
 - **`.env.example`** – environment variable template.
 - **`requirements.txt`** – Python dependencies.
 - **`transcript.txt`** – sample input data.

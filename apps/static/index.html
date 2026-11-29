@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Meeting Summary Agent</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #f5f6f8; color: #1f2328; }
+    header { padding: 16px 24px; background: #fff; border-bottom: 1px solid #e1e4e8; }
+    header h1 { margin: 0; font-size: 20px; }
+    .controls { display: flex; gap: 8px; padding: 16px 24px 0; }
+    .controls input { flex: 1; padding: 10px 12px; font-size: 14px; border: 1px solid #d0d7de; border-radius: 6px; }
+    .controls button { padding: 10px 20px; font-size: 14px; font-weight: 600; color: #fff; background: #2563eb; border: 0; border-radius: 6px; cursor: pointer; }
+    .controls button:disabled { background: #93a5cf; cursor: wait; }
+    main { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 16px 24px 24px; height: calc(100vh - 140px); }
+    .pane { display: flex; flex-direction: column; min-height: 0; }
+    .pane label { font-size: 13px; font-weight: 600; margin-bottom: 6px; display: flex; justify-content: space-between; }
+    textarea { flex: 1; width: 100%; padding: 12px; font: 14px/1.5 ui-monospace, Menlo, monospace; border: 1px solid #d0d7de; border-radius: 6px; resize: none; background: #fff; }
+    #summary { background: #fbfbfc; }
+    .error { color: #b42318; font-weight: 400; }
+    .link { font-weight: 400; color: #2563eb; cursor: pointer; background: none; border: 0; padding: 0; font-size: 13px; }
+    @media (max-width: 800px) { main { grid-template-columns: 1fr; height: auto; } textarea { min-height: 300px; } }
+  </style>
+</head>
+<body>
+  <header><h1>Meeting Summary Agent</h1></header>
+
+  <div class="controls">
+    <input id="request" value="Summarize the meeting" placeholder="e.g. Summarize the meeting, list action items, sentiment…">
+    <button id="go">Summarize</button>
+  </div>
+
+  <main>
+    <div class="pane">
+      <label for="transcript">Transcript</label>
+      <textarea id="transcript" placeholder="Paste the meeting transcript here…"></textarea>
+    </div>
+    <div class="pane">
+      <label for="summary">Summary <span><span id="status"></span> <button class="link" id="copy">Copy</button></span></label>
+      <textarea id="summary" readonly placeholder="The summary will appear here."></textarea>
+    </div>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const btn = $("go"), status = $("status");
+
+    async function summarize() {
+      const transcript = $("transcript").value.trim();
+      if (!transcript) { status.className = "error"; status.textContent = "Paste a transcript first."; return; }
+
+      btn.disabled = true; btn.textContent = "Summarizing…";
+      status.className = ""; status.textContent = ""; $("summary").value = "";
+      try {
+        const res = await fetch("/api/summarize", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ transcript, request: $("request").value.trim() || "Summarize the meeting" }),
+        });
+        const body = await res.json();
+        if (!res.ok) throw new Error(typeof body.detail === "string" ? body.detail : JSON.stringify(body.detail));
+        $("summary").value = body.text +
+          "\n\n—\nAI-generated output. Please verify before taking action.";
+      } catch (err) {
+        status.className = "error"; status.textContent = err.message;
+      } finally {
+        btn.disabled = false; btn.textContent = "Summarize";
+      }
+    }
+
+    btn.addEventListener("click", summarize);
+    $("transcript").addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) summarize();
+    });
+    $("copy").addEventListener("click", () => navigator.clipboard.writeText($("summary").value));
+  </script>
+</body>
+</html>
