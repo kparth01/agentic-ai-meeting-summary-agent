@@ -7,6 +7,7 @@
 ## Quick Start
 
 ### Local
+
 1. Navigate to Project root folder.
 2. Create virtual environment: `python -m venv venv`
 3. Activate virtual environment: `venv\Scripts\activate` (Windows) or `source venv/bin/activate` (macOS/Linux)
@@ -18,12 +19,14 @@
 CLI mode is still available: `cd apps && python main.py`
 
 ### Docker
+
 ```bash
 docker build -t meeting-summary-agent .
 docker run --rm -p 8000:8000 --env-file .env meeting-summary-agent
 ```
 
 ### API
+
 `POST /api/summarize` with `{"transcript": "...", "request": "Summarize the meeting"}` returns `{"text": "...", "data": {...}}`.
 `GET /health` returns `{"status": "ok"}`.
 
@@ -75,3 +78,8 @@ agentic-ai-meeting-summary-agent/
 ## License
 
 [MIT](./LICENSE) License © 2026-PRESENT [Parth Kansara](https://github.com/kparth01)
+
+cd /Users/parthkansara/Projects/AIProjects/agentic-ai-meeting-summary-agent
+docker compose up -d --build
+
+docker compose down
